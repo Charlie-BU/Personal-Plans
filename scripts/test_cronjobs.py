@@ -61,6 +61,24 @@ class CronjobTests(unittest.TestCase):
         runs=[json.loads(v) for p,v in self.remote.files.items() if '/cronjobs/runs/' in p]
         self.assertEqual(len(runs),1);self.assertEqual(runs[0]['state'],'succeeded')
 
+    def test_reminder_key_cannot_be_claimed_by_two_slots(self):
+        value = defaults('Asia/Shanghai', 'self_app', 'accepted')[0]
+        value.update(cron='0 * * * *', max_per_day=3)
+        self.remote.configure('cronjob', value)
+        self.bind()
+        claim = dict(job_id='morning_plan', owner='agent_a', state='claimed',
+                     scheduled_at='2026-10-18T08:00:00+08:00', receipt=None,
+                     reminder_keys=['1' * 64])
+        self.remote.configure('cronjob-run', claim)
+        second = dict(claim, scheduled_at='2026-10-18T09:00:00+08:00')
+        with self.assertRaisesRegex(PlanError, 'Reminder already claimed'):
+            self.remote.configure('cronjob-run', second)
+        outcome = {k: v for k, v in claim.items() if k != 'reminder_keys'}
+        outcome.update(state='succeeded', receipt=dict(reference='message_1', verified_at=STAMP))
+        self.remote.configure('cronjob-run', outcome)
+        with self.assertRaisesRegex(PlanError, 'Reminder already claimed'):
+            self.remote.configure('cronjob-run', second)
+
     def test_configuration_change_blocks_old_binding(self):
         self.bind()
         value=defaults('Asia/Shanghai','self_app','accepted')[0]

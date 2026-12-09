@@ -92,7 +92,7 @@ def update(authority, kind, value, stamp):
         authority[binding_path] = encode(dict(value, schema_version=1, updated_at=stamp))
         return
     require(kind == 'cronjob-run', 'Unknown cronjob operation')
-    require(set(value) == {'job_id','owner','scheduled_at','state','receipt'}, 'Invalid job run fields')
+    require(set(value) - {'reminder_keys'} == {'job_id','owner','scheduled_at','state','receipt'}, 'Invalid job run fields')
     ident(value['owner'])
     slot = instant(value['scheduled_at']).astimezone(dt.timezone.utc).isoformat()
     require(instant(slot) <= instant(stamp), 'Cannot claim a future run')
@@ -101,7 +101,20 @@ def update(authority, kind, value, stamp):
     previous = json.loads(authority[path]) if path in authority else None
     state = value['state']
     require(state in {'claimed','succeeded','failed','unknown','skipped'}, 'Invalid run state')
+    require(state == 'claimed' or 'reminder_keys' not in value, 'Reminder keys belong to the original claim')
     if state == 'claimed':
+        reminder_keys = value.get('reminder_keys', [])
+        require(isinstance(reminder_keys, list) and len(reminder_keys) <= 200
+                and all(isinstance(k, str) and re.fullmatch(r'[0-9a-f]{64}', k) for k in reminder_keys)
+                and len(set(reminder_keys)) == len(reminder_keys), 'Invalid reminder keys')
+        if reminder_keys:
+            reserved = {
+                k for p, raw in authority.items()
+                if p.startswith(JOBS+'runs/')
+                and (run := json.loads(raw))['state'] in {'claimed', 'unknown', 'succeeded'}
+                for k in run.get('reminder_keys', [])
+            }
+            require(not reserved.intersection(reminder_keys), 'Reminder already claimed')
         require(previous is None, 'Run slot already claimed; reconcile instead of replay')
         local = instant(slot).astimezone(zone(job['timezone']))
         require(local.second == local.microsecond == 0 and all(v in choices for v,choices in zip([local.minute,local.hour,local.day,local.month,(local.weekday()+1)%7],cron(job['cron']))), 'Run slot does not match cron schedule')

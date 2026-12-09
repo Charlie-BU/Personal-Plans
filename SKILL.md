@@ -57,6 +57,10 @@ Calendar 必须进入 onboarding 和每日排程：发现实际可用工具、�
 
 所有提醒（早晚 cronjob、单条计划到期、周期回访、即时提醒）同样遵循此规则，细节见 [reminders.md](references/reminders.md)。
 
+## 自动跟进计划
+
+用户授权自动提醒后，按 [reminders.md](references/reminders.md) 的自动跟进流程启用。普通记计划、改期和完成沿用现有写入流程。后台运行从最新计划记录判断临近、到期待确认和漏同步。已有早晚报应复用，是否另加白天检查取决于已启用的检查频率。
+
 ## 可迁移的 cronjob
 
 用户要求定时提醒/报告、onboarding 或切换 Agent 接续定时任务时，读取 [cronjobs.md](references/cronjobs.md)。在远端 plans/cronjobs/ 保存定义、执行器绑定与每次运行回执；用 cronjobs 命令按索引读取，用 configure 的 cronjob 系列操作落库。默认早间 08:00 提醒已有计划并设立或补充当日计划、晚间 21:00 给完成报告（用户时区），必须告知并允许单独关闭或改时。接受已告知的默认设置后保存配置；实际接入需要本人渠道授权和可用调度器。配置 enabled 不等于实际调度生效；先核查旧调度器避免重复接入，领取提交回读后才执行。Atlas 仍只提案，不随 cronjob 自动同步。

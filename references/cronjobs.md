@@ -22,7 +22,7 @@
 1. `cronjob-defaults`：value 为 timezone/channel/consent_reference；仅新建缺失的 morning_plan 和 evening_report，绝不重开已关闭任务或覆盖自定义时间。
 2. `cronjob`：value 完整字段见下；每次更新修订号递增，旧绑定不再满足执行条件。
 3. `cronjob-binding`：value 含 job_id、owner（稳定执行器别名）、provider（宿主别名）、external_id（非凭据 ID，pending/error 可 null）、state=pending/active/paused/error、verified_at（active/paused 必须真实回读，其他为 null）、job_revision。旧绑定 active 时禁止直接更换执行器身份。
-4. `cronjob-run`：value 含 job_id、owner、scheduled_at（带偏移、精确到整分钟）、state=claimed/succeeded/failed/unknown/skipped、receipt。领取时 receipt=null；结果为 `{reference: 非敏感回执引用, verified_at: 实际核验时刻}`。只允许 claimed/unknown 转结果，不覆盖已确认结果。
+4. `cronjob-run`：value 含 job_id、owner、scheduled_at（带偏移、精确到整分钟）、state=claimed/succeeded/failed/unknown/skipped、receipt。领取时 receipt=null；结果为 `{reference: 非敏感回执引用, verified_at: 实际核验时刻}`。只允许 claimed/unknown 转结果，不覆盖已确认结果。自动跟进运行可在初次 claimed 时附上 `reminder_keys`（最多 200 个脚本生成的标识）。同一资料库中处于 claimed、unknown 或 succeeded 的运行保留这些标识，其他批次重复领取会被拒绝；状态更新保留原标识。
 
 定义示例（不是当前用户数据）：
 
